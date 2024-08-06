@@ -31,5 +31,15 @@
     spreadsheet_id = '*****'
     range_name = 'Sheet1'
 
-# 3.Add a cron job
+# 3. Get Google credential
+## a. Go to Google cloud dashboard to get credentials for Spreadsheet API
+## b. run python to get Google activation link $L1
+    cd ~/cexperp2excel && python ./run.py
+    
+## c. load the above Google activation link from web browser & get another localhost link $L2 and run it with the same Linux shell as above
+    curl $L2
+    
+## d. aftre step-b, `google.token.json` will be created in the okxconf folder
+
+# 4.Add a cron job
     0 * * * *  python  ~/cexperp2excel/run.py &> /tmp/run.log 2>&1 &
