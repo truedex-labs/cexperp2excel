@@ -1,0 +1,14 @@
+# okx config
+api_key = 'FILLME'
+api_secret = 'FILLME'
+passphrase = 'FILLME'
+inst_type = 'SWAP'
+inst_id_list = ['ETH-USDT']
+
+# google docs config
+scopes = ['https://www.googleapis.com/auth/spreadsheets']
+credentials_file = 'FILLME_HOME_PATH/google.credentials.json'
+authorized_user_file = 'FILLME_HOME_PATH/okxconf/google.token.json'
+
+# 目标表格 ID 和范围
+spreadsheet_id = 'FILLME'
