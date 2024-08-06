@@ -10,17 +10,18 @@
 # 2.Update config(./config.py)
 
 ## a. create okx conf directory & add config files into it
-    mkdir .okxconf
-    cp ./config.py.template .okxconf/config.py
+    mkdir ~/okxconf
+    cp ./okxconf/config.py.template ~/okxconf/config.py
 
-## okx config
+## b. update config file with the actual value
+### okx config
     api_key = '******'
     api_secret = '*****'
     passphrase = '*****'
     inst_type = 'SWAP'
     inst_id_list = `['ETH-USDT']`
 
-## google docs config
+### google docs config
     1. google docs 授权信息（需要在开启google sheet api权限，并完成授权）
     scopes = `['https://www.googleapis.com/auth/spreadsheets']`
     credentials_file = 'credentials.json'
