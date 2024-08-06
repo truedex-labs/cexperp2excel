@@ -1,7 +1,10 @@
+import sys
 import os.path
 import time
 
-from conf.config import api_key, api_secret, passphrase, inst_type, spreadsheet_id
+sys.path.insert(0, '../okxconf')
+
+from config import api_key, api_secret, passphrase, inst_type, spreadsheet_id
 from okx import Account
 from google_api import GoogleAPI
 

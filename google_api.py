@@ -1,6 +1,10 @@
 import os.path
 import time
 import re
+import sys
+
+sys.path.insert(0, '../okxconf')
+
 from datetime import datetime
 
 from google.auth.transport.requests import Request
@@ -9,7 +13,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
-from conf.config import inst_type, scopes, credentials_file,authorized_user_file
+from config import inst_type, scopes, credentials_file,authorized_user_file
 
 header = [["cTime\n(仓位创建时间)","uTime\n仓位更新时间","openAvgPx\n开仓均价","closeAvgPx\n平仓均价","posId\n仓位ID","openMaxPos\n最大持仓量","closeTotalPos\n累计平仓量","realizedPnl\n已实现收益","fee\n累计手续费金额","fundingFee\n累计资金费用","liqPenalty\n累计爆仓罚金","pnl\n平仓收益额","pnlRatio\n平仓收益率","posSide\n持仓模式方向","direction\n持仓方向 ","triggerPx\n触发标记价格"]]
 
