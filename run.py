@@ -1,0 +1,122 @@
+import os.path
+import time
+
+from conf.config import api_key, api_secret, passphrase, inst_type, spreadsheet_id
+from okx import Account
+from google_api import GoogleAPI
+
+from datetime import datetime
+from dateutil.relativedelta import relativedelta
+
+# 初始化okx
+okx = Account.AccountAPI(api_key, api_secret, passphrase, use_server_time=False, debug = False, flag='0')
+googleAPI = GoogleAPI()
+
+class Run_Main():
+
+    # 字符串解析成数值类型
+    def str_to_float(self, s, point):
+        if s in (None, ""):
+            return 0.0
+
+        r = '{:.{}f}'.format(float(s), point)
+        return float(r)
+
+    # 获取查询okx 的偏移时间
+    def get_query_time(self):
+
+        last_sheet = googleAPI.get_last_sheet(spreadsheet_id)
+        ## 没有历史数据
+        if last_sheet == None:
+            end = int(datetime.now().timestamp()) * 1000
+            begin = int((datetime.now() - relativedelta(months=3)).timestamp())* 1000
+            return [begin, end]
+
+        sheet_name = last_sheet.get("properties", {}).get("title")
+        sheet_values = googleAPI.get_sheet_values(spreadsheet_id, sheet_name)
+        
+        if sheet_values == None or len(sheet_values) == 0:
+            end = int(datetime.now().timestamp()) * 1000
+            begin = int((datetime.now() - relativedelta(months=3)).timestamp())* 1000
+            return [begin, end]
+        
+        ## 已经有历史数据了
+        date_time = datetime.strptime(sheet_values[1], '%Y-%m-%d %H:%M:%S')
+        begin = int(date_time.timestamp()) * 1000 + 1000
+        end = int(begin) + 90 * 24 * 3600 * 1000
+        now = int(datetime.now().timestamp()) * 1000
+        if end > now: 
+            end = now    
+        
+        return [begin, end]
+
+    # 获取历史仓位信息
+    def okx_get_positions_history(self, begin, end):
+        
+        print(datetime.now(), "okx 查询开始时间:", begin, " 结束时间:", end)    
+        result = okx.get_positions_history(instType=inst_type, after=end,before=begin)
+
+        if result == None or result["code"] != "0":
+            print(datetime.now(), "okx 查询异常, 开始时间:", begin, ",结束时间:", end, ",查询结果:",result)    
+            return None
+
+        position_map = {}
+        for item in reversed(result["data"]): 
+            created_at = datetime.fromtimestamp(int(item["cTime"])/1000)
+            updated_at = datetime.fromtimestamp(int(item["uTime"])/1000)
+            sheet_name = updated_at.strftime('%y%m')
+
+            arr = position_map.get(sheet_name, None)
+            if arr == None:
+                arr = []
+
+            arr.append([
+                created_at.strftime('%Y-%m-%d %H:%M:%S'),
+                updated_at.strftime('%Y-%m-%d %H:%M:%S'),
+                self.str_to_float(item["openAvgPx"],2),
+                self.str_to_float(item["closeAvgPx"],2),
+                item["posId"],
+                self.str_to_float(item["openMaxPos"],4),
+                self.str_to_float(item["closeTotalPos"],4),
+                self.str_to_float(item["realizedPnl"],2),
+                self.str_to_float(item["fee"],2),
+                self.str_to_float(item["fundingFee"],2),
+                self.str_to_float(item["liqPenalty"],2),
+                self.str_to_float(item["pnl"],2),
+                self.str_to_float(item["pnlRatio"],2),
+                item["posSide"],
+                item["direction"],
+                self.str_to_float(item["triggerPx"],2)            ])
+
+            position_map[sheet_name] = arr
+
+        return position_map
+
+    # 更新表格数据
+    def add_history_positions(self, position_map):
+
+        if position_map != None and len(position_map) > 0:
+            for key, value in position_map.items():
+                googleAPI.append_values_to_sheet(spreadsheet_id, key, value)
+                time.sleep(20) # 更新完，休眠60秒
+        else:
+            print(datetime.now(), "okx 数据为空")    
+
+if __name__ == "__main__":
+    print(datetime.now(), "开始执行")    
+    instance = Run_Main()
+
+    ## 读取okx 查询开始时间，结束时间
+    begin, end = instance.get_query_time()
+    print(datetime.now(), "开始时间:", begin, " 结束时间:",end)    
+    ## 获取okx 历史仓位
+    position_map = instance.okx_get_positions_history(begin,end)
+
+    ## 更新历史仓位信息
+    instance.add_history_positions(position_map)
+
+    print(datetime.now(), "执行结束")    
+        
+
+
+
