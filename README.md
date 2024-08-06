@@ -32,4 +32,4 @@
     range_name = 'Sheet1'
 
 # 3.Add a cron job
-    */5 * * * *  /usr/local/bin/python  /**/cexperp2excel/run.py &> /**/cexperp2excel/run.log 2>&1 &
+    0 * * * *  python  ~/cexperp2excel/run.py &> /tmp/run.log 2>&1 &
