@@ -90,7 +90,6 @@ class Run_Main():
                 updated_at.strftime('%Y-%m-%d %H:%M:%S'),
                 self.str_to_float(item["openAvgPx"],2),
                 self.str_to_float(item["closeAvgPx"],2),
-                item["posId"],
                 self.str_to_float(item["openMaxPos"],4),
                 self.str_to_float(item["closeTotalPos"],4),
                 self.str_to_float(item["realizedPnl"],2),
@@ -100,8 +99,7 @@ class Run_Main():
                 self.str_to_float(item["pnl"],2),
                 self.str_to_float(item["pnlRatio"],2),
                 item["posSide"],
-                item["direction"],
-                self.str_to_float(item["triggerPx"],2)])
+                item["direction"]])
 
             position_map[sheet_name] = arr
 
@@ -136,18 +134,17 @@ class Run_Main():
             item[1],
             self.str_to_float(item[2],2),
             self.str_to_float(item[3],2),
+            self.str_to_float(item[4],4),
             self.str_to_float(item[5],4),
-            self.str_to_float(item[6],4),
+            self.str_to_float(item[6],2),
             self.str_to_float(item[7],2),
             self.str_to_float(item[8],2),
             self.str_to_float(item[9],2),
             self.str_to_float(item[10],2),
             self.str_to_float(item[11],2),
-            self.str_to_float(item[12],2),
-            item[13],
-            item[14],
-            self.str_to_float(item[15],2)
-            ] 
+            item[12],
+            item[13]]
+    
 
         for item in positions:
             merged_dict[item[0]] = item
