@@ -35,7 +35,9 @@ class Run_Main():
             begin = int((datetime.now() - relativedelta(months=3)).timestamp())* 1000
             return [begin, end]
 
+        # 只读取前两列
         sheet_name = last_sheet.get("properties", {}).get("title")
+        sheet_name = f'{sheet_name}!A:B'
         sheet_values = googleAPI.get_sheet_values(spreadsheet_id, sheet_name)
         
         if sheet_values == None or len(sheet_values) <= 1:
@@ -45,6 +47,10 @@ class Run_Main():
         
         # 按照更新时间排序
         sorted_data = sorted(sheet_values[1:], key=lambda x: x[1], reverse=True)
+        if len(sorted_data[0][1] == 0):
+            end = int(datetime.now().timestamp()) * 1000
+            begin = int((datetime.now() - relativedelta(months=3)).timestamp())* 1000
+            return [begin, end]
 
         ## 已经有历史数据了
         date_time = datetime.strptime(sorted_data[0][1], '%Y-%m-%d %H:%M:%S')
@@ -123,27 +129,31 @@ class Run_Main():
     # 合并相同数据，保留新数据
     def merge_history_positions(self, sheet_values, positions):
 
-        merged_dict = {item[0]: item for item in sheet_values}
+        merged_dict = {}
+        for item in sheet_values:
+            merged_dict[item[0]] = [
+            item[0],
+            item[1],
+            self.str_to_float(item[2],2),
+            self.str_to_float(item[3],2),
+            self.str_to_float(item[5],4),
+            self.str_to_float(item[6],4),
+            self.str_to_float(item[7],2),
+            self.str_to_float(item[8],2),
+            self.str_to_float(item[9],2),
+            self.str_to_float(item[10],2),
+            self.str_to_float(item[11],2),
+            self.str_to_float(item[12],2),
+            item[13],
+            item[14],
+            self.str_to_float(item[15],2)
+            ] 
+
         for item in positions:
             merged_dict[item[0]] = item
 
-        # 字符串类型转成数值类型
-        merged_values = sorted(merged_dict.values(), key=lambda x: x[0])
-        for item in merged_values:
-            item[2] = self.str_to_float(item[2],2)
-            item[3] = self.str_to_float(item[3],2)
-            item[5] = self.str_to_float(item[5],4)
-            item[6] = self.str_to_float(item[6],4)
-            item[7] = self.str_to_float(item[7],2)
-            item[8] = self.str_to_float(item[8],2)
-            item[9] = self.str_to_float(item[9],2)
-            item[10] = self.str_to_float(item[10],2)
-            item[11] = self.str_to_float(item[11],2)
-            item[12] = self.str_to_float(item[12],2)
-            item[15] = self.str_to_float(item[15],2)
-
         # 按照创建时间排序
-        return sorted(merged_values, key=lambda x: x[0])
+        return sorted(merged_dict.values(), key=lambda x: x[0])
 
 if __name__ == "__main__":
     print(datetime.now(), "开始执行")    
