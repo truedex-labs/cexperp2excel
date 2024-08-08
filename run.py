@@ -97,9 +97,7 @@ class Run_Main():
                 self.str_to_float(item["fundingFee"],2),
                 self.str_to_float(item["liqPenalty"],2),
                 self.str_to_float(item["pnl"],2),
-                self.str_to_float(item["pnlRatio"],2),
-                item["posSide"],
-                item["direction"]])
+                self.str_to_float(item["pnlRatio"],2)])
 
             position_map[sheet_name] = arr
 
@@ -141,9 +139,7 @@ class Run_Main():
             self.str_to_float(item[8],2),
             self.str_to_float(item[9],2),
             self.str_to_float(item[10],2),
-            self.str_to_float(item[11],2),
-            item[12],
-            item[13]]
+            self.str_to_float(item[11],2)]
     
 
         for item in positions:
