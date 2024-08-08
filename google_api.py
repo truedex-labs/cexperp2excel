@@ -92,6 +92,23 @@ class GoogleAPI(object):
         ).execute()
         time.sleep(20)
         return response
+    
+        # append 数据
+    def update_values_to_sheet(self,spreadsheet_id, sheet_name, values, pos):
+
+        if len(values) == 0:
+            return " update_values_to_sheet values is empty"
+        
+        range_name = f'{sheet_name}!A{pos}'
+        # 追加数据
+        self.service.spreadsheets().values().update(
+            spreadsheetId=spreadsheet_id,
+            range=range_name,
+            valueInputOption="RAW",
+            body={
+                "values": values
+            }
+        ).execute()
 
     # append 数据
     def append_values_to_sheet(self,spreadsheet_id, sheet_name, values):
@@ -115,14 +132,34 @@ class GoogleAPI(object):
             }
         ).execute()
 
-    # 获取sheet 的value 值
+    # 读取sheet数据
     def get_sheet_values(self,spreadsheet_id, range_name):
+
+        sheet_id = self.get_sheet_id_by_name(spreadsheet_id, range_name)
+        if sheet_id is None:
+            return None
+
+        result = self.service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=range_name).execute()
+        rows = result.get('values', [])
+        return rows
+
+    # 获取sheet 最后一行
+    def get_last_row(self,spreadsheet_id, range_name):
+
+        sheet_id = self.get_sheet_id_by_name(spreadsheet_id, range_name)
+        if sheet_id is None:
+            return [None, 0]
+
         result = self.service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=range_name).execute()
         rows = result.get('values', [])
         if len(rows) <= 1:
-            return None
-
-        return rows[-1]
+            return [None, 0]
+        
+        for index, value in enumerate(reversed(rows)):
+            if not self.is_row_empty(value):
+                #列索引从1开始，不需要减1了
+                pos = len(rows) -index 
+                return [value, pos]
     
     def get_sheet_id_by_name(self, spreadsheet_id, sheet_name):
         spreadsheet = self.service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute()
@@ -132,3 +169,10 @@ class GoogleAPI(object):
             if sheet.get("properties", {}).get("title") == sheet_name:
                 return sheet.get("properties", {}).get("sheetId")
         return None
+    
+    def is_row_empty(self, row):
+        if not row:  # 如果行完全为空
+            return True
+        if all(cell == '' for cell in row):  # 如果行中的每个单元格都是空字符串
+            return True
+        return False

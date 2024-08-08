@@ -38,13 +38,16 @@ class Run_Main():
         sheet_name = last_sheet.get("properties", {}).get("title")
         sheet_values = googleAPI.get_sheet_values(spreadsheet_id, sheet_name)
         
-        if sheet_values == None or len(sheet_values) == 0:
+        if sheet_values == None or len(sheet_values) <= 1:
             end = int(datetime.now().timestamp()) * 1000
             begin = int((datetime.now() - relativedelta(months=3)).timestamp())* 1000
             return [begin, end]
         
+        # 按照更新时间排序
+        sorted_data = sorted(sheet_values[1:], key=lambda x: x[1], reverse=True)
+
         ## 已经有历史数据了
-        date_time = datetime.strptime(sheet_values[1], '%Y-%m-%d %H:%M:%S')
+        date_time = datetime.strptime(sorted_data[0][1], '%Y-%m-%d %H:%M:%S')
         begin = int(date_time.timestamp()) * 1000 + 1000
         end = int(begin) + 90 * 24 * 3600 * 1000
         now = int(datetime.now().timestamp()) * 1000
@@ -63,11 +66,14 @@ class Run_Main():
             print(datetime.now(), "okx 查询异常, 开始时间:", begin, ",结束时间:", end, ",查询结果:",result)    
             return None
 
+        data = result['data']
+        data = sorted(data, key=lambda x: x["cTime"])
+
         position_map = {}
-        for item in reversed(result["data"]): 
+        for item in data: 
             created_at = datetime.fromtimestamp(int(item["cTime"])/1000)
             updated_at = datetime.fromtimestamp(int(item["uTime"])/1000)
-            sheet_name = updated_at.strftime('%y%m')
+            sheet_name = created_at.strftime('%y%m')
 
             arr = position_map.get(sheet_name, None)
             if arr == None:
@@ -89,7 +95,7 @@ class Run_Main():
                 self.str_to_float(item["pnlRatio"],2),
                 item["posSide"],
                 item["direction"],
-                self.str_to_float(item["triggerPx"],2)            ])
+                self.str_to_float(item["triggerPx"],2)])
 
             position_map[sheet_name] = arr
 
@@ -100,10 +106,44 @@ class Run_Main():
 
         if position_map != None and len(position_map) > 0:
             for key, value in position_map.items():
-                googleAPI.append_values_to_sheet(spreadsheet_id, key, value)
-                time.sleep(20) # 更新完，休眠60秒
+                rows = googleAPI.get_sheet_values(spreadsheet_id, key)
+                if rows == None or len(rows) <= 1:
+                    googleAPI.append_values_to_sheet(spreadsheet_id, key, value)
+                    time.sleep(20) # 更新完，休眠60秒
+                else:
+                    ## 合并历史数据和最新数据(排除header)
+                    merged_values = self.merge_history_positions(rows[1:], value)
+                    ## 从第二行开始更新表格
+                    googleAPI.update_values_to_sheet(spreadsheet_id, key, merged_values, 2)
+                    time.sleep(20)
+
         else:
             print(datetime.now(), "okx 数据为空")    
+
+    # 合并相同数据，保留新数据
+    def merge_history_positions(self, sheet_values, positions):
+
+        merged_dict = {item[0]: item for item in sheet_values}
+        for item in positions:
+            merged_dict[item[0]] = item
+
+        # 字符串类型转成数值类型
+        merged_values = sorted(merged_dict.values(), key=lambda x: x[0])
+        for item in merged_values:
+            item[2] = self.str_to_float(item[2],2)
+            item[3] = self.str_to_float(item[3],2)
+            item[5] = self.str_to_float(item[5],4)
+            item[6] = self.str_to_float(item[6],4)
+            item[7] = self.str_to_float(item[7],2)
+            item[8] = self.str_to_float(item[8],2)
+            item[9] = self.str_to_float(item[9],2)
+            item[10] = self.str_to_float(item[10],2)
+            item[11] = self.str_to_float(item[11],2)
+            item[12] = self.str_to_float(item[12],2)
+            item[15] = self.str_to_float(item[15],2)
+
+        # 按照创建时间排序
+        return sorted(merged_values, key=lambda x: x[0])
 
 if __name__ == "__main__":
     print(datetime.now(), "开始执行")    
