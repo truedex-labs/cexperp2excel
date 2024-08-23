@@ -73,7 +73,7 @@ class Run_Main():
             return None
 
         data = result['data']
-        data = sorted(data, key=lambda x: x["cTime"])
+        data = sorted(data, key=lambda x: x["uTime"], reverse=True)
 
         position_map = {}
         for item in data: 
@@ -109,18 +109,49 @@ class Run_Main():
         if position_map != None and len(position_map) > 0:
             for key, value in position_map.items():
                 rows = googleAPI.get_sheet_values(spreadsheet_id, key)
+                
                 if rows == None or len(rows) <= 1:
                     googleAPI.append_values_to_sheet(spreadsheet_id, key, value)
-                    time.sleep(20) # 更新完，休眠60秒
+                    time.sleep(60) # 更新完，休眠60秒
+                    self.update_formula(key, value) #更新公式
                 else:
                     ## 合并历史数据和最新数据(排除header)
                     merged_values = self.merge_history_positions(rows[1:], value)
+                    print(merged_values)
                     ## 从第二行开始更新表格
                     googleAPI.update_values_to_sheet(spreadsheet_id, key, merged_values, 2)
-                    time.sleep(20)
-
+                    time.sleep(60)
+                    self.update_formula(key, merged_values) #更新公式
         else:
             print(datetime.now(), "okx 数据为空")    
+    
+    def update_formula(self, sheet_name, rows):
+        
+        sheet_id = googleAPI.get_google_sheet_id(spreadsheet_id, sheet_name)
+
+        requests = []
+        for index, row in enumerate(rows):
+            cell_range = f"M{index+2}"  # 公式将插入到 B 列
+            formula = f'=Day(A{index+2})'  # 示例公式：将 A 列的值加上Day()这个函数
+            requests.append({
+                "repeatCell": {
+                    "range": {
+                        "sheetId": sheet_id,
+                        "startRowIndex": index+1,  # 行号从 0 开始
+                        "endRowIndex": index+2,
+                        "startColumnIndex": 12,  # B 列的索引
+                        "endColumnIndex": 13
+                    },
+                    "cell": {
+                        "userEnteredValue": {
+                            "formulaValue": formula
+                        }
+                    },
+                    "fields": "userEnteredValue"
+                }
+            })
+        googleAPI.update_formula(spreadsheet_id, sheet_name, requests)
+
 
     # 合并相同数据，保留新数据
     def merge_history_positions(self, sheet_values, positions):
@@ -146,7 +177,7 @@ class Run_Main():
             merged_dict[item[0]] = item
 
         # 按照创建时间排序
-        return sorted(merged_dict.values(), key=lambda x: x[0])
+        return sorted(merged_dict.values(), key=lambda x: x[1], reverse=True)
 
 if __name__ == "__main__":
     print(datetime.now(), "开始执行")    

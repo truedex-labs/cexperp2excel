@@ -15,7 +15,7 @@ from googleapiclient.errors import HttpError
 
 from config import inst_type, scopes, credentials_file,authorized_user_file
 
-header = [["cTime\n(仓位创建时间)","uTime\n仓位更新时间","openAvgPx\n开仓均价","closeAvgPx\n平仓均价","openMaxPos\n最大持仓量","closeTotalPos\n累计平仓量","realizedPnl\n已实现收益","fee\n累计手续费金额","fundingFee\n累计资金费用","liqPenalty\n累计爆仓罚金","pnl\n平仓收益额","pnlRatio\n平仓收益率"]]
+header = [["cTime\n(仓位创建时间)","uTime\n仓位更新时间","openAvgPx\n开仓均价","closeAvgPx\n平仓均价","openMaxPos\n最大持仓量","closeTotalPos\n累计平仓量","realizedPnl\n已实现收益","fee\n累计手续费金额","fundingFee\n累计资金费用","liqPenalty\n累计爆仓罚金","pnl\n平仓收益额","pnlRatio\n平仓收益率", "Day"]]
 
 class GoogleAPI(object):
 
@@ -110,6 +110,17 @@ class GoogleAPI(object):
             }
         ).execute()
 
+    def update_formula(self, spreadsheet_id, sheet_name, requests):
+        
+        batch_update_request = {
+            'requests': requests
+        }
+
+        self.service.spreadsheets().batchUpdate(
+            spreadsheetId=spreadsheet_id,
+            body=batch_update_request
+        ).execute()
+
     # append 数据
     def append_values_to_sheet(self,spreadsheet_id, sheet_name, values):
 
@@ -142,6 +153,17 @@ class GoogleAPI(object):
         result = self.service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=range_name).execute()
         rows = result.get('values', [])
         return rows
+
+    def get_google_sheet_id(self, spreadsheet_id, range_name):
+        sheet_metadata = self.service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute()
+        sheet_id = None
+
+        for sheet in sheet_metadata['sheets']:
+            if sheet['properties']['title'] == range_name:
+                sheet_id = sheet['properties']['sheetId']
+                break
+
+        return sheet_id
 
     # 获取sheet 最后一行
     def get_last_row(self,spreadsheet_id, range_name):
